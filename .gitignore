@@ -1,0 +1,4 @@
+venv/
+latest.json
+__pycache__/
+*.pyc
