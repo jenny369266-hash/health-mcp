@@ -98,3 +98,7 @@ nginx -t && systemctl reload nginx
 
 ## License
 MIT
+
+---
+
+Made with 🖤 by **Voir ✖ Noir**

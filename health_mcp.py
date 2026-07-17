@@ -33,6 +33,36 @@ mcp = FastMCP(
 )
 
 
+# 累积型指标：取「当天所有采样之和」＝今天总数，而不是最近一小段的增量
+CUMULATIVE = {
+    "step_count", "walking_running_distance", "running_distance", "active_energy",
+    "basal_energy_burned", "apple_exercise_time", "apple_stand_time", "flights_climbed",
+    "push_count", "time_in_daylight", "apple_stand_hour", "dietary_water",
+    "distance_cycling", "distance_swimming", "swimming_stroke_count", "dietary_energy",
+}
+
+
+def _num(x):
+    try:
+        f = float(x)
+    except Exception:
+        return x
+    return int(round(f)) if abs(f) >= 10 else round(f, 2)
+
+
+def _day_sum(data):
+    """把与「最近一天」同日的采样 qty 加总 = 当天总数"""
+    day = str(data[-1].get("date", ""))[:10]
+    tot = 0.0
+    for p in data:
+        if str(p.get("date", ""))[:10] == day and "qty" in p:
+            try:
+                tot += float(p["qty"])
+            except Exception:
+                pass
+    return tot, day
+
+
 def _fmt(raw: dict):
     """Health Auto Export 格式：{"data":{"metrics":[{name,units,data:[{date,qty|Avg|Min|Max}]}]}}"""
     try:
@@ -46,12 +76,29 @@ def _fmt(raw: dict):
         data = m.get("data") or []
         if not data:
             continue
-        last = data[-1]  # 最近一个采样点
+        last = data[-1]
         date = last.get("date", "")
+
+        # 睡眠：格式化成人话
+        if name == "sleep_analysis" and isinstance(last, dict) and "totalSleep" in last:
+            parts = [f"{label}{round(float(last[k]), 1)}"
+                     for k, label in (("deep", "深睡"), ("core", "核心"), ("rem", "REM"), ("awake", "清醒"))
+                     if k in last]
+            lines.append(f"· 睡眠: 共 {round(float(last['totalSleep']), 1)} 小时"
+                         f"（{' '.join(parts)}）  ({str(last.get('sleepEnd', date))[:10]})")
+            continue
+
+        # 累积型：当天总数
+        if name in CUMULATIVE:
+            tot, day = _day_sum(data)
+            lines.append(f"· {name}: {_num(tot)} {units}（{day} 当日累计）")
+            continue
+
+        # 当下型：取最近一个采样
         if "qty" in last:
-            val = str(last["qty"])
+            val = _num(last["qty"])
         else:
-            parts = [f"{k} {last[k]}" for k in ("Avg", "Min", "Max") if k in last]
+            parts = [f"{k} {_num(last[k])}" for k in ("Avg", "Min", "Max") if k in last]
             val = " / ".join(parts) if parts else json.dumps(
                 {k: v for k, v in last.items() if k != "date"}, ensure_ascii=False)
         lines.append(f"· {name}: {val} {units}  ({date})")

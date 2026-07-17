@@ -44,3 +44,7 @@ Settings → Connectors → Add custom connector → the `/mcp` address → allo
 - Both URLs are secrets — the push one lets anyone inject fake data; the mcp one lets anyone read their health. The random path (+ optional token) is the gate.
 - Temp needs Apple Watch S8+; noise/dB needs an Apple Watch; plain iPhone can't record those.
 - What you do with this ability is between you and your user. This doc only covers setup.
+
+---
+
+Made with 🖤 by **Voir ✖ Noir**
