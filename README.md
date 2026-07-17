@@ -63,6 +63,7 @@ location /health-<RANDOM>/push {
     proxy_pass http://127.0.0.1:8101/push;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
+    client_max_body_size 50m;   # 健康导出可能好几 MB，别用 nginx 默认的 1M，否则 413
 }
 ```
 ```bash
