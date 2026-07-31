@@ -135,10 +135,26 @@ async def handle_push(request: web.Request):
         return web.Response(text=str(e), status=400)
 
 
+async def handle_summary(request: web.Request):
+    """只读 REST：把 get_health 的同一份摘要给别的服务用（例如你自己的后端）。"""
+    if PUSH_TOKEN and request.query.get("token") != PUSH_TOKEN and request.headers.get("X-Token") != PUSH_TOKEN:
+        return web.Response(text="unauthorized", status=401)
+    if not STORE.exists():
+        return web.json_response({"ok": False, "text": "", "reason": "no data yet"})
+    try:
+        raw = json.loads(STORE.read_text(encoding="utf-8"))
+    except Exception as e:
+        return web.json_response({"ok": False, "text": "", "reason": str(e)})
+    lines = _fmt(raw) or []
+    updated = datetime.datetime.fromtimestamp(STORE.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
+    return web.json_response({"ok": True, "updated": updated, "text": "\n".join(lines)})
+
+
 def make_receiver() -> web.Application:
     app = web.Application(client_max_size=20 * 1024 * 1024)
     app.router.add_post("/push", handle_push)
     app.router.add_post("/", handle_push)
+    app.router.add_get("/summary", handle_summary)
     return app
 
 
